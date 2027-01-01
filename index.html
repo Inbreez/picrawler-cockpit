@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0d141b" />
 <meta name="description" content="Kalibrier-Cockpit für den SunFounder PiCrawler am RP2040-Zero (WebUSB)." />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -54,103 +54,202 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
 </script>
 <style>
   :root{
-    --bg:#0d141b; --panel:#16222d; --panel2:#1c2c3a; --line:#2c4256;
-    --text:#eef5fa; --muted:#a9bfd0; --accent:#ffb02e; --accent-text:#241600;
+    color-scheme:light dark;
+    --bg:#0b1219; --panel:#14202c; --panel2:#1b2b3b; --line:#2e4357;
+    --text:#f2f7fb; --muted:#b3c6d6; --accent:#ffb02e; --accent-text:#241600;
     --ok:#35d07f; --danger:#e5322d; --danger-dark:#8f1712; --info:#4db8ff;
-    --radius:18px;
+    --barbg:rgba(11,18,25,.94); --warn-bg:#2b2108; --warn-line:#8a6a1a; --warn-text:#ffe1a1;
+    --check-on:#10301f; --info-bg:#123a55; --info-line:#2a6f9e;
+    --radius:18px; --topbar-h:158px;
+    --pose-zero:#16333a; --pose-zero-line:#2e8b9a;
+    --pose-cali:#2a2145; --pose-cali-line:#8b7cf0;
+    --pose-sit:#16304d;  --pose-sit-line:#4db8ff;
+    --pose-stand:#123524;--pose-stand-line:#35d07f;
+    --pose-walk:#3a2a08; --pose-walk-line:#ffb02e;
+  }
+  @media (prefers-color-scheme:light){
+    :root{
+      --bg:#e9eff4; --panel:#ffffff; --panel2:#eef4f9; --line:#b9cbd9;
+      --text:#12222f; --muted:#42596b; --accent:#ffb02e; --accent-text:#241600;
+      --ok:#0c7a45; --info:#0b5f8f;
+      --barbg:rgba(244,248,251,.95); --warn-bg:#fff3d1; --warn-line:#c99a1f; --warn-text:#5c4000;
+      --check-on:#dcf3e6; --info-bg:#d9ecfa; --info-line:#5b9cc4;
+      --pose-zero:#dff2f4; --pose-cali:#e9e4fb; --pose-sit:#dceefc;
+      --pose-stand:#dcf3e6; --pose-walk:#ffefc9;
+    }
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    font-size:17px; line-height:1.45;
-    padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    font-size:17px; line-height:1.45; overflow-x:hidden;
+    padding-bottom:calc(112px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   button{font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
   button:disabled{cursor:not-allowed; opacity:.42}
-  .wrap{max-width:1180px; margin:0 auto; padding:16px 16px 8px}
-  h1{font-size:clamp(24px,4vw,34px); line-height:1.15; margin:6px 0 6px}
-  .lead{color:var(--muted); margin:0 0 14px; max-width:70ch}
-  .statusbar{
-    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
-    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-    padding:12px 14px; margin-bottom:14px;
+  :focus-visible{outline:3px solid var(--info); outline-offset:2px}
+
+  /* ---------- Klebende Status- und Navigationsleiste ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50; background:var(--barbg);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top,0px);
   }
+  .topbar-inner{max-width:1180px; margin:0 auto; padding:10px 16px 10px}
+  .statusbar{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; min-height:40px}
   .dot{width:16px;height:16px;border-radius:50%;background:#7d8b96;flex:0 0 auto}
-  .dot.on{background:var(--ok); box-shadow:0 0 0 5px rgba(53,208,127,.18)}
-  .dot.busy{background:var(--accent); box-shadow:0 0 0 5px rgba(255,176,46,.18)}
-  #statusText{font-weight:700}
+  .dot.on{background:var(--ok); box-shadow:0 0 0 5px rgba(53,208,127,.20)}
+  .dot.busy{background:var(--accent); box-shadow:0 0 0 5px rgba(255,176,46,.20)}
+  #statusText{font-weight:800; font-size:18px}
   .statusbar .hint{color:var(--muted); font-size:15px}
+  .chips{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap}
+  .chip{
+    font-size:13.5px; font-weight:800; letter-spacing:.02em; padding:6px 11px;
+    border-radius:999px; border:1.5px solid var(--line); color:var(--muted);
+    background:var(--panel); white-space:nowrap;
+  }
+  .chip::before{content:"○ "; font-weight:900}
+  .chip-ver::before{content:""}
+  body:has(#disconnectBtn:not(:disabled)) .chip-usb{border-color:var(--ok); color:var(--ok)}
+  body:has(#disconnectBtn:not(:disabled)) .chip-usb::before{content:"● "}
+  body:has(.poseBtn:not(:disabled)) .chip-hat{border-color:var(--ok); color:var(--ok)}
+  body:has(.poseBtn:not(:disabled)) .chip-hat::before{content:"● "}
+
+  .mainnav{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:8px}
+  .mainnav a{
+    position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:1px; min-height:66px; padding:8px 4px; text-align:center; text-decoration:none;
+    background:var(--panel); color:var(--text); border:1.5px solid var(--line); border-radius:14px;
+  }
+  .mainnav a:active{transform:translateY(1px)}
+  .navnum{
+    display:grid; place-items:center; width:26px; height:26px; border-radius:50%;
+    background:var(--panel2); border:1.5px solid var(--line);
+    font-size:14px; font-weight:900; color:var(--muted);
+  }
+  .navlabel{font-weight:850; font-size:16px; line-height:1.15; white-space:nowrap}
+  .navshort{display:none}
+  .navsub{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.03em}
+  /* Fortschritt: erledigt / bereit wird aus dem echten Button-Zustand abgeleitet */
+  body:has(#disconnectBtn:not(:disabled)) .mainnav a[href="#verbinden"],
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#installieren"]{border-color:var(--ok)}
+  body:has(#disconnectBtn:not(:disabled)) .mainnav a[href="#verbinden"] .navnum,
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#installieren"] .navnum{
+    background:var(--ok); border-color:var(--ok); color:#fff}
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#posen"],
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#offset"]{border-color:var(--accent)}
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#posen"] .navnum,
+  body:has(.poseBtn:not(:disabled)) .mainnav a[href="#offset"] .navnum{
+    background:var(--accent); border-color:var(--accent); color:var(--accent-text)}
+  .segments{display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin-top:9px}
+  .segments span{height:6px; border-radius:99px; background:var(--line)}
+  body:has(#disconnectBtn:not(:disabled)) .segments .s1{background:var(--ok)}
+  body:has(#installBtn:not(:disabled)) .segments .s2{background:var(--accent)}
+  body:has(.poseBtn:not(:disabled)) .segments .s2,
+  body:has(.poseBtn:not(:disabled)) .segments .s3{background:var(--ok)}
+  body:has(.poseBtn:not(:disabled)) .segments .s5,
+  body:has(.poseBtn:not(:disabled)) .segments .s6{background:var(--accent)}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 16px 8px}
+  h1{font-size:clamp(25px,4vw,36px); line-height:1.12; margin:4px 0 6px; letter-spacing:-.01em}
+  .lead{color:var(--muted); margin:0 0 16px; max-width:72ch}
   .alert{
     border-radius:var(--radius); padding:14px 16px; margin-bottom:14px;
-    border:1px solid #7a5a12; background:#2b2108; color:#ffe1a1;
+    border:1.5px solid var(--warn-line); background:var(--warn-bg); color:var(--warn-text);
   }
-  .alert strong{color:#fff}
+  .alert strong{color:var(--text)}
   .alert[hidden]{display:none}
-  .grid{display:grid; grid-template-columns:1fr; gap:14px}
+  .grid{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
   @media (min-width:900px){
     .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:start}
-    .logpanel{position:sticky; top:14px}
+    .logpanel{position:sticky; top:calc(var(--topbar-h) + 14px)}
+    #log{height:min(46vh,520px)}
   }
   section.panel{
     background:var(--panel); border:1px solid var(--line);
-    border-radius:var(--radius); padding:18px; margin-bottom:14px;
+    border-radius:var(--radius); padding:20px; margin-bottom:14px;
+    scroll-margin-top:calc(var(--topbar-h) + 12px);
   }
-  .step{display:flex; gap:12px; align-items:flex-start; margin-bottom:10px}
+  section.panel:target{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
+  .step{display:flex; gap:14px; align-items:flex-start; margin-bottom:10px}
   .num{
-    flex:0 0 auto; width:38px; height:38px; border-radius:50%;
+    flex:0 0 auto; width:46px; height:46px; border-radius:50%;
     background:var(--accent); color:var(--accent-text);
-    display:grid; place-items:center; font-weight:900; font-size:19px;
+    display:grid; place-items:center; font-weight:900; font-size:22px;
   }
-  h2{font-size:21px; margin:4px 0 4px; line-height:1.2}
+  .step>div::before{
+    display:block; font-size:12.5px; font-weight:850; letter-spacing:.09em;
+    text-transform:uppercase; color:var(--muted); margin-top:2px;
+  }
+  #verbinden .step>div::before{content:"Schritt 1 von 6"}
+  #installieren .step>div::before{content:"Schritt 2 von 6"}
+  #scan .step>div::before{content:"Schritt 3 von 6"}
+  #servo .step>div::before{content:"Schritt 4 von 6"}
+  #posen .step>div::before{content:"Schritt 5 von 6"}
+  #offset .step>div::before{content:"Schritt 6 von 6"}
+  h2{font-size:22px; margin:2px 0 4px; line-height:1.2}
   .sub{color:var(--muted); margin:0; font-size:15.5px}
+  .sub strong{color:var(--text)}
   .btnrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
   .btn{
-    min-height:60px; padding:14px 20px; border-radius:14px; border:1px solid var(--line);
-    background:var(--panel2); color:var(--text); font-weight:800; font-size:18px;
+    min-height:62px; padding:14px 20px; border-radius:14px; border:1.5px solid var(--line);
+    background:var(--panel2); color:var(--text); font-weight:850; font-size:18px;
     flex:1 1 200px;
   }
   .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-text)}
-  .btn.info{background:#123a55; border-color:#25648f}
-  .btn.small{flex:0 1 auto; min-height:52px; font-size:16px}
-  .posegrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  .btn.info{background:var(--info-bg); border-color:var(--info-line)}
+  .btn.small{flex:0 1 auto; min-height:54px; font-size:16px}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+
+  .posegrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px}
   @media (max-width:430px){ .posegrid{grid-template-columns:1fr} }
-  .poseBtn{min-height:72px; flex:none}
+  .poseBtn{
+    min-height:92px; flex:none; text-align:left; font-size:20px; line-height:1.2;
+    padding:16px 18px; border-top-width:7px; border-radius:16px;
+  }
+  .poseBtn small{display:block; margin-top:5px; font-size:13px; font-weight:800;
+    letter-spacing:.06em; color:var(--muted)}
+  .poseBtn[data-pose="ZEROALL"]{background:var(--pose-zero); border-color:var(--pose-zero-line)}
+  .poseBtn[data-pose="CALI"]{background:var(--pose-cali); border-color:var(--pose-cali-line)}
+  .poseBtn[data-pose="SIT"]{background:var(--pose-sit); border-color:var(--pose-sit-line)}
+  .poseBtn[data-pose="STAND"]{background:var(--pose-stand); border-color:var(--pose-stand-line)}
+  .poseBtn[data-pose="WALK"]{
+    background:var(--pose-walk); border-color:var(--pose-walk-line);
+    grid-column:1/-1; min-height:96px; font-size:22px;
+  }
   .joggrid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px}
   @media (max-width:430px){ .joggrid{grid-template-columns:1fr 1fr} }
-  .jogBtn{min-height:64px; flex:none; font-size:20px}
-  .poseBtn small{display:block; margin-top:2px; font-size:13px; font-weight:700;
-    letter-spacing:.04em; color:var(--muted)}
-  .btn:active:not(:disabled){transform:translateY(1px)}
+  .jogBtn{min-height:68px; flex:none; font-size:21px}
   .warnbox{
-    border:1px solid #7a5a12; background:#241b06; color:#ffe1a1;
-    border-radius:14px; padding:12px 14px; margin-top:14px; font-size:16px;
+    border:1.5px solid var(--warn-line); background:var(--warn-bg); color:var(--warn-text);
+    border-radius:14px; padding:13px 15px; margin-top:14px; font-size:16px;
   }
-  .warnbox strong{color:#fff}
+  .warnbox strong{color:var(--text)}
   .checks{display:grid; gap:10px; margin-top:12px}
   .check{
-    min-height:58px; text-align:left; border-radius:14px; padding:12px 14px;
+    min-height:62px; text-align:left; border-radius:14px; padding:12px 14px;
     border:2px solid var(--line); background:var(--panel2); color:var(--text);
-    font-weight:700; display:flex; gap:12px; align-items:center; width:100%;
+    font-weight:750; display:flex; gap:12px; align-items:center; width:100%;
   }
   .check .box{
-    flex:0 0 auto; width:30px; height:30px; border-radius:8px;
+    flex:0 0 auto; width:32px; height:32px; border-radius:9px;
     border:2px solid var(--muted); display:grid; place-items:center; font-size:20px; color:transparent;
   }
-  .check[aria-pressed="true"]{border-color:var(--ok); background:#10301f}
-  .check[aria-pressed="true"] .box{background:var(--ok); border-color:var(--ok); color:#062b17}
+  .check[aria-pressed="true"]{border-color:var(--ok); background:var(--check-on)}
+  .check[aria-pressed="true"] .box{background:var(--ok); border-color:var(--ok); color:#fff}
   .wiring{
-    margin-top:14px; background:#0a1016; border:1px solid var(--line); border-radius:14px;
-    padding:12px 14px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    margin-top:14px; background:#0a1016; color:#e8f1f8; border:1px solid var(--line); border-radius:14px;
+    padding:13px 15px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:15.5px; overflow-wrap:anywhere;
   }
   .wiring div{padding:2px 0}
-  .wiring .no{color:#ff9d97; font-weight:700}
+  .wiring .no{color:#ff9d97; font-weight:750}
   .channels{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px}
   @media (max-width:430px){ .channels{grid-template-columns:repeat(3,1fr)} }
   .chan{
-    min-height:62px; border-radius:14px; border:2px solid var(--line);
+    min-height:66px; border-radius:14px; border:2px solid var(--line);
     background:var(--panel2); color:var(--text); font-weight:900; font-size:20px;
   }
   .chan small{display:block; font-size:12px; font-weight:600; color:var(--muted)}
@@ -159,38 +258,40 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
   .selected{margin-top:12px; color:var(--muted)}
   .selected strong{color:var(--text)}
   ol.howto{margin:12px 0 0; padding-left:22px; color:var(--muted)}
-  ol.howto li{margin:6px 0}
+  ol.howto li{margin:7px 0}
   ol.howto strong{color:var(--text)}
   .loghead{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between}
   #log{
-    margin-top:12px; background:#070c11; border:1px solid var(--line); border-radius:14px;
+    margin-top:12px; background:#070c11; color:#e8f1f8; border:1px solid var(--line); border-radius:14px;
     padding:12px 14px; height:min(52vh,520px); min-height:260px; overflow:auto;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:14.5px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere;
   }
-  #log .t{color:#6f8aa0}
-  #log .sys{color:var(--info)}
+  #log .t{color:#7d9ab0}
+  #log .sys{color:#6fc4ff}
   #log .err{color:#ff9d97}
-  #log .ok{color:var(--ok)}
+  #log .ok{color:#4ade93}
   .offbar{
-    position:fixed; left:0; right:0; bottom:0; z-index:40;
-    background:rgba(13,20,27,.96); border-top:1px solid var(--line);
+    position:fixed; left:0; right:0; bottom:0; z-index:50;
+    background:var(--barbg); border-top:1px solid var(--line);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
     padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
-  .offbar .inner{max-width:1180px; margin:0 auto}
+  .offbar .inner{max-width:1180px; margin:0 auto; display:flex; gap:16px; align-items:center}
+  .offhint{color:var(--muted); font-size:15px; font-weight:700; max-width:26ch}
   #offBtn{
-    width:100%; min-height:68px; border-radius:16px; border:2px solid #ff7a72;
-    background:var(--danger); color:#fff; font-size:clamp(20px,4.5vw,26px); font-weight:950;
+    flex:1; min-height:72px; border-radius:16px; border:2px solid #ff7a72;
+    background:var(--danger); color:#fff; font-size:clamp(20px,4.5vw,27px); font-weight:950;
     letter-spacing:.01em;
   }
-  #offBtn:disabled{background:var(--danger-dark); border-color:#a33; opacity:.75}
+  #offBtn:disabled{background:var(--danger-dark); border-color:#a33; opacity:.8}
   .overlay{
     position:fixed; inset:0; z-index:60; background:rgba(3,7,11,.78);
     display:grid; place-items:center; padding:18px;
   }
   .overlay[hidden]{display:none}
   .dialog{
-    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:20px;
     max-width:560px; width:100%; padding:22px; max-height:calc(100dvh - 40px); overflow:auto;
   }
   .dialog h2{font-size:24px; margin-top:0}
@@ -200,27 +301,58 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
   .dialog .btn{width:100%}
   .progress{margin-top:12px; color:var(--muted); min-height:1.4em}
   .progress strong{color:var(--accent)}
+  @media (prefers-color-scheme:light){ .progress strong{color:#9a6200} }
   .installpanel{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
   .installpanel img{width:64px; height:64px; border-radius:16px; flex:0 0 auto; background:#0d141b}
   .installpanel .grow{flex:1 1 260px; min-width:0}
   .installpanel h2{margin-top:0}
-  .installpanel .sub strong{color:var(--text)}
   .installpanel .btn{flex:0 1 240px}
   #installHint{margin-top:8px}
+  @media (max-width:700px){
+    :root{--topbar-h:190px}
+    .statusbar .hint{display:none}
+    .chips{margin-left:0}
+    .chip{padding:5px 9px; font-size:12.5px}
+    #statusText{font-size:16.5px}
+    .mainnav{gap:6px}
+    .mainnav a{min-height:70px; padding:7px 2px}
+    .navlabel{font-size:14px}
+    .navfull{display:none}
+    .navshort{display:inline}
+    .navsub{display:none}
+    .offhint{display:none}
+    section.panel{padding:16px}
+  }
   @media (max-width:560px){ .installpanel .btn{flex:1 1 100%} }
-  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
 </style>
 </head>
 <body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="statusbar" role="status" aria-live="polite">
+    <span class="dot" id="statusDot" aria-hidden="true"></span>
+    <span id="statusText">Nicht verbunden</span>
+    <span class="hint" id="statusHint">HAT-Schalter auf OFF lassen, bis Schritt 3 kommt.</span>
+    <span class="chips"><span class="chip chip-usb">USB</span><span class="chip chip-hat">HAT 0x14</span><span class="chip chip-ver">Firmware v0.4.2</span></span>
+    </div>
+    <nav class="mainnav" aria-label="Zu den Abschnitten springen">
+      <a href="#verbinden" aria-label="Verbinden, Schritt 1"><span class="navnum">1</span><span class="navlabel"><span class="navfull">Verbinden</span><span class="navshort">USB</span></span><span class="navsub">Schritt 1</span></a>
+      <a href="#installieren" aria-label="Installieren, Schritt 2"><span class="navnum">2</span><span class="navlabel"><span class="navfull">Installieren</span><span class="navshort">Firmware</span></span><span class="navsub">Schritt 2</span></a>
+      <a href="#posen"><span class="navnum">5</span><span class="navlabel">Posen</span><span class="navsub">Schritt 5</span></a>
+      <a href="#offset"><span class="navnum">6</span><span class="navlabel">Offset</span><span class="navsub">Kalibrierung</span></a>
+      <a href="#logbuch"><span class="navnum">≡</span><span class="navlabel">Log</span><span class="navsub">Verlauf</span></a>
+    </nav>
+    <div class="segments" aria-hidden="true"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span><span class="s6"></span></div>
+  </div>
+</div>
 <main class="wrap">
   <h1>Kalibrierung und Posen – Schritt für Schritt</h1>
   <p class="lead">Sichere Firmware v0.4.2 für den RP2040-Zero am SunFounder Robot HAT V4. Beim Start bleibt alles stromlos. In Schritt 4 bewegt sich nur der Kanal, den du ausdrücklich auswählst; in Schritt 5 fahren alle zwölf Servos gemeinsam in eine Pose, und in Schritt 6 kalibrierst du falsch sitzende Servos per Software-Offset – ohne Abschrauben. Neu in v0.4.2: ruhige Rampe gegen Zittern. Symmetrisches Aufstehen und der langsame Vorwärts-Schritt bleiben – den Vorwärts-Schritt erst aufgebockt testen.</p>
 
-  <div class="statusbar" role="status" aria-live="polite">
-    <span class="dot" id="statusDot" aria-hidden="true"></span>
-    <span id="statusText">Nicht verbunden</span>
-    <span class="hint" id="statusHint">HAT-Schalter auf OFF lassen, bis Schritt 3 kommt.</span>
-  </div>
 
   <div class="alert" id="usbAlert" hidden>
     <strong>WebUSB wird von diesem Browser nicht unterstützt.</strong>
@@ -239,7 +371,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
 
   <div class="grid">
     <div>
-      <section class="panel" aria-labelledby="h1">
+      <section class="panel" id="verbinden" aria-labelledby="h1">
         <div class="step"><span class="num">1</span><div>
           <h2 id="h1">USB verbinden</h2>
           <p class="sub">RP2040-Zero per USB ans Tablet. Dann hier tippen und das Gerät in der Chrome-Auswahl antippen (meist „RP2040“ oder „MicroPython“).</p>
@@ -256,7 +388,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
         </div>
       </section>
 
-      <section class="panel" aria-labelledby="h2">
+      <section class="panel" id="installieren" aria-labelledby="h2">
         <div class="step"><span class="num">2</span><div>
           <h2 id="h2">Neue main.py installieren</h2>
           <p class="sub">Überschreibt die alte <code>main.py</code> auf dem RP2040-Zero durch die neue, sichere Kalibrier- und Posen-Firmware (v0.4.2) und startet ihn neu. Dabei bewegt sich kein Servo.</p>
@@ -272,7 +404,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
         <p class="progress" id="installProgress" aria-live="polite"></p>
       </section>
 
-      <section class="panel" aria-labelledby="h3">
+      <section class="panel" id="scan" aria-labelledby="h3">
         <div class="step"><span class="num">3</span><div>
           <h2 id="h3">Robot HAT suchen (SCAN)</h2>
           <p class="sub">Jetzt den HAT-Schalter auf <strong>ON</strong> stellen. Kein Bein darf rucken – alle Kanäle bleiben stromlos. Dann SCAN tippen. Erwartet wird <code>0x14</code> und die LED am Zero leuchtet grün.</p>
@@ -284,7 +416,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
         <p class="progress" id="scanResult" aria-live="polite"></p>
       </section>
 
-      <section class="panel" aria-labelledby="h4">
+      <section class="panel" id="servo" aria-labelledby="h4">
         <div class="step"><span class="num">4</span><div>
           <h2 id="h4">Einen Servo auf 0° stellen</h2>
           <p class="sub">Kanal antippen, dann den Servo auf 0° fahren. Immer nur ein Servo zur Zeit.</p>
@@ -302,7 +434,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
         </div>
         <p class="progress" id="zeroHint">Erst verbinden, installieren und SCAN ausführen – dann wird dieser Button frei.</p>
       </section>
-      <section class="panel" aria-labelledby="h5">
+      <section class="panel" id="posen" aria-labelledby="h5">
         <div class="step"><span class="num">5</span><div>
           <h2 id="h5">Posen testen</h2>
           <p class="sub">Alle zwölf Servos sind mechanisch kalibriert und alle Kabel P0–P11 gesteckt – jetzt bewegen sich erstmals alle Beine gemeinsam. Die Posen laufen langsam und synchron.</p>
@@ -323,7 +455,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
         <div class="warnbox"><strong>Vorwärts-Schritt erst aufgebockt testen:</strong> Beine frei hängen lassen und beobachten, ob alle vier Beine gleichmäßig im Takt laufen – noch nicht auf dem Tisch absetzen.</div>
         <p class="progress" id="poseHint">Erst verbinden, Firmware v0.4.2 installieren und SCAN ausführen – dann werden diese Buttons frei.</p>
       </section>
-      <section class="panel" aria-labelledby="h6">
+      <section class="panel" id="offset" aria-labelledby="h6">
         <div class="step"><span class="num">6</span><div>
           <h2 id="h6">Offset-Kalibrierung (ohne Abschrauben)</h2>
           <p class="sub">Sitzt ein Servoarm mechanisch verdreht, korrigierst du ihn hier per Software – nichts muss abgeschraubt werden. Der gespeicherte Offset wird bei jeder Pose automatisch verrechnet.</p>
@@ -350,7 +482,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
       </section>
     </div>
 
-    <section class="panel logpanel" aria-labelledby="hlog">
+    <section class="panel logpanel" id="logbuch" aria-labelledby="hlog">
       <div class="loghead">
         <h2 id="hlog" style="margin:0">Log vom RP2040</h2>
         <div class="btnrow" style="margin:0">
@@ -366,6 +498,7 @@ var PWA_ICON_512 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAA
 
 <div class="offbar">
   <div class="inner">
+    <span class="offhint">Bei Brummen, Zittern oder Wärme sofort tippen.</span>
     <button id="offBtn" type="button" disabled>OFF – alle Servos stromlos</button>
   </div>
 </div>
